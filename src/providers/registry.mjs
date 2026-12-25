@@ -7,7 +7,8 @@ import { opencodeProvider } from './opencode.mjs';
  * Every provider implements:
  *   id                              one of PROVIDERS
  *   discover(roots) -> source[]     source = { provider, path, kind: 'jsonl'|'sqlite'|'file', meta }
- *   labels(roots) -> label[]        optional; titles, archive flags and parents kept outside transcripts
+ *   labels(roots, readLabel) -> label[]  optional; titles, archive flags and parents kept outside transcripts.
+ *                                   readLabel(file, data => label | null) reads a JSON file only when it changed
  *   parse(source, cursor) -> parsed see builder.mjs for the normalized shape
  *   readAttachment(source, locator) -> { mime, data: Buffer } | null
  *   currentSessionEnv               optional; env vars holding the running session's native id

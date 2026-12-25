@@ -83,6 +83,8 @@ export const LIMITS = Object.freeze({
   READ_MESSAGE_OVERHEAD_CHARS: 40,
   READ_CONTEXT_BEFORE: 3,
   READ_GREP_CONTEXT: 1,
+  // Subagents named below a page, newest last; `show` lists them all.
+  READ_SUBAGENTS: 10,
   RECENT_DEFAULT: 10,
 });
 
@@ -133,7 +135,7 @@ export const PEERS = Object.freeze({
   FILE: 'peers.json',
   // Commands a remote computer answers; everything else is refused there.
   COMMANDS: Object.freeze(['search', 'read', 'show', 'recent', 'doctor']),
-  CONNECT_TIMEOUT_S: 8,
+  CONNECT_TIMEOUT_S: 5,
   // A computer that stops answering mid-call (a laptop going to sleep) is dropped after ~30 s.
   ALIVE_INTERVAL_S: 10,
   ALIVE_COUNT: 3,
@@ -149,4 +151,4 @@ export const RETENTION = Object.freeze({
   WARN_BELOW_DAYS: 90,
 });
 
-export const EXIT = Object.freeze({ OK: 0, ERROR: 1, USAGE: 2, NOT_FOUND: 3, STALE: 4 });
+export const EXIT = Object.freeze({ OK: 0, ERROR: 1, USAGE: 2, NOT_FOUND: 3 });

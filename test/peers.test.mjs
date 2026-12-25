@@ -111,3 +111,17 @@ test('awkward values, stdin queries, non-ASCII text and remote errors survive th
   assert.match(show.out, /transcript: .* \(on attic\)/);
   assert.match(show.out, new RegExp(`Next: read ${hit.handle} --peer attic`));
 });
+
+test('a search that fails here ends at once, whether ssh is silent or missing', t => {
+  const here = fakeHome();
+  t.after(() => here.cleanup());
+  fs.mkdirSync(here.data, { recursive: true });
+  fs.writeFileSync(path.join(here.data, 'peers.json'), JSON.stringify({ peers: [{ name: 'asleep', recall: CLI }] }));
+  const silent = [process.execPath, '-e', 'setTimeout(() => {}, 120_000)', '--'];
+  for (const ssh of [silent, ['no-such-ssh-program']]) {
+    const env = { ...process.env, ...here.env, AGENT_RECALL_SSH: JSON.stringify(ssh) };
+    const result = spawnSync(process.execPath, [CLI, 'search', '--peers', 'asleep', '--', '???'], { encoding: 'utf8', env, timeout: 30_000 });
+    assert.equal(result.status, 2, ssh[0]);
+    assert.match(result.stderr, /no searchable words/);
+  }
+});

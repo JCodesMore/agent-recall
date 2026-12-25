@@ -230,7 +230,8 @@ export function createWriter(db) {
     },
 
     // Replaces a provider's labels and re-derives the sessions whose label changed.
-    applyLabels(provider, labels) {
+    // `keepUnseen` keeps labels missing from the list, for when part of it could not be read.
+    applyLabels(provider, labels, { keepUnseen = false } = {}) {
       const before = new Map(q.currentLabels.all(provider).map(row => [row.native_id, row]));
       const touched = new Set();
       const seen = new Set();
@@ -245,7 +246,7 @@ export function createWriter(db) {
         touched.add(label.nativeId);
       }
       for (const nativeId of before.keys()) {
-        if (seen.has(nativeId)) continue;
+        if (keepUnseen || seen.has(nativeId)) continue;
         q.deleteLabel.run(provider, nativeId);
         touched.add(nativeId);
       }

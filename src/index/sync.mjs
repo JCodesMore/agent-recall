@@ -7,7 +7,8 @@ import { displayPath, ensureDataHome, sourceRoots } from '../shared/paths.mjs';
 import { providersFor } from '../providers/registry.mjs';
 import { isCompressed, readHead } from '../providers/jsonl.mjs';
 import { statOrNull } from '../providers/fsutil.mjs';
-import { getMeta, openIndex, setMeta, transaction } from './db.mjs';
+import { openIndex, setMeta, transaction } from './db.mjs';
+import { labelFiles } from './labelfiles.mjs';
 import { createWriter } from './writer.mjs';
 
 const lockPath = () => path.join(ensureDataHome(), 'sync.lock');
@@ -201,8 +202,12 @@ export async function syncIndex({ providers, full = false, budgetMs = Infinity, 
     for (const provider of selected) {
       if (!provider.labels) continue;
       try {
-        const labels = await provider.labels(roots);
-        transaction(db, () => writer.applyLabels(provider.id, labels));
+        const files = labelFiles(db, provider.id, { full });
+        const labels = await provider.labels(roots, files.read);
+        transaction(db, () => {
+          writer.applyLabels(provider.id, labels, { keepUnseen: files.unknown > 0 });
+          files.save();
+        });
       } catch (error) {
         stats.errors.push({ provider: provider.id, message: `labels failed: ${error.message}` });
       }
@@ -216,8 +221,4 @@ export async function syncIndex({ providers, full = false, budgetMs = Infinity, 
     if (!givenDb) db?.close();
     release();
   }
-}
-
-export function lastSyncAt(db) {
-  return getMeta(db, 'last_sync_at');
 }

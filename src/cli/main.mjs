@@ -123,11 +123,13 @@ async function run(command, flags, positional, json) {
       const text = flags.stdin ? readStdin() : positional.join(' ');
       if (!text.trim()) throw new UsageError('search needs words. Example: search -- stripe webhook retries');
       const cwd = flags.cwd ?? process.cwd();
-      const result = await recall.search(text, { ...filterOptions(flags), cwd, onProgress });
-      result.completeness = { complete: result.index.pending === 0 && result.warnings.length === 0, pending: result.index.pending };
-      if (!flags.peers) return [result, renderSearch];
+      const searchHere = async () => {
+        const result = await recall.search(text, { ...filterOptions(flags), cwd, onProgress });
+        return { ...result, completeness: { complete: result.index.pending === 0 && result.warnings.length === 0, pending: result.index.pending } };
+      };
+      if (!flags.peers) return [await searchHere(), renderSearch];
       const { searchAcross } = await import('../peers/federate.mjs');
-      return [await searchAcross(result, await peersFor(flags.peers), toArgv('search', { ...flags, ...dates(flags), cwd }, [text])), renderSearch];
+      return [await searchAcross(searchHere, await peersFor(flags.peers), toArgv('search', { ...flags, ...dates(flags), cwd }, [text])), renderSearch];
     }
     case 'read':
       if (flags.peer) {
@@ -142,10 +144,10 @@ async function run(command, flags, positional, json) {
       if (flags.peer) return [await onePeer(flags.peer, toArgv('show', flags, [one('handle')])), renderShow];
       return [await recall.show(one('handle'), { sync: flags['no-sync'] ? 'never' : 'auto', onProgress }), renderShow];
     case 'recent': {
-      const result = await recall.recent({ ...filterOptions(flags), onProgress });
-      if (!flags.peers) return [result, renderRecent];
+      const recentHere = () => recall.recent({ ...filterOptions(flags), onProgress });
+      if (!flags.peers) return [await recentHere(), renderRecent];
       const { recentAcross } = await import('../peers/federate.mjs');
-      return [await recentAcross(result, await peersFor(flags.peers), toArgv('recent', { ...flags, ...dates(flags) }, []), flags.limit ?? LIMITS.RECENT_DEFAULT), renderRecent];
+      return [await recentAcross(recentHere, await peersFor(flags.peers), toArgv('recent', { ...flags, ...dates(flags) }, []), flags.limit ?? LIMITS.RECENT_DEFAULT), renderRecent];
     }
     case 'sync':
       return [await recall.sync({ full: flags.full, providers: flags.provider, onProgress }), renderSync];

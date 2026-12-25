@@ -1,10 +1,21 @@
 import { callPeer, thisComputerName } from './peers.mjs';
 
-// Every computer answers in parallel; a computer that fails is reported, never fatal.
-async function gather(local, peers, argv) {
-  const remote = await Promise.all(peers.map(peer => callPeer(peer, argv)
-    .then(result => ({ peer, result }))
-    .catch(error => ({ peer, error }))));
+// Every computer, this one included, answers in parallel. A peer that fails is reported,
+// never fatal; a failure here ends the command at once, without waiting for the peers.
+async function gather(answerHere, peers, argv) {
+  const cancel = new AbortController();
+  let local;
+  let remote;
+  try {
+    const asked = Promise.all(peers.map(peer => callPeer(peer, argv, cancel.signal)
+      .then(result => ({ peer, result }))
+      .catch(error => ({ peer, error }))));
+    local = await answerHere();
+    remote = await asked;
+  } catch (error) {
+    cancel.abort();
+    throw error;
+  }
   return [{ name: thisComputerName(), local: true, result: local }, ...remote.map(({ peer, result, error }) => ({ name: peer.name, local: false, result, error }))];
 }
 
@@ -21,11 +32,12 @@ function warnings(answers) {
 const tag = (item, name, local) => (local ? item : { ...item, peer: name });
 
 /**
- * Search here and on `peers`. Hits keep their own computer's handle and are tagged with
+ * Search here (`searchHere()`) and on `peers`. Hits keep their own computer's handle and are tagged with
  * `peer` when remote; they are ordered by score, each computer contributing up to its limit.
  */
-export async function searchAcross(local, peers, argv) {
-  const answers = await gather(local, peers, argv);
+export async function searchAcross(searchHere, peers, argv) {
+  const answers = await gather(searchHere, peers, argv);
+  const local = answers[0].result;
   const hits = answers.flatMap(({ name, local: isLocal, result }) => (result?.hits ?? []).map(hit => tag(hit, name, isLocal)));
   hits.sort((a, b) => b.score - a.score);
   const computers = status(answers, result => result.hits?.length ?? 0);
@@ -39,8 +51,9 @@ export async function searchAcross(local, peers, argv) {
 }
 
 /** Latest conversations across computers, newest first, `limit` in total. */
-export async function recentAcross(local, peers, argv, limit) {
-  const answers = await gather(local, peers, argv);
+export async function recentAcross(recentHere, peers, argv, limit) {
+  const answers = await gather(recentHere, peers, argv);
+  const local = answers[0].result;
   const sessions = answers.flatMap(({ name, local: isLocal, result }) => (result?.sessions ?? []).map(session => tag(session, name, isLocal)));
   sessions.sort((a, b) => String(b.updated ?? '').localeCompare(String(a.updated ?? '')));
   return { ...local, sessions: sessions.slice(0, limit), computers: status(answers, result => result.sessions?.length ?? 0), warnings: warnings(answers) };

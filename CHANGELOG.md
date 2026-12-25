@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Less waiting.** An index update reads a Claude desktop session file only when it changed.
+  `search` and `recent` with `--peers` work here and on the other computers at the same time,
+  and a computer that cannot be reached is given up on after 5 seconds instead of 8.
+- **Shorter pages.** `read` names the newest 10 subagents and points to `show` for the rest;
+  `--json` still carries them all.
+
 ## 1.0.0
 
 A rewrite built from how agents actually used 0.6 (1,065 recall calls on real machines).

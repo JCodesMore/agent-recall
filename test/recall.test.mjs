@@ -90,6 +90,40 @@ test('titles from the desktop app and /rename win over the first prompt', async 
   assert.equal((await recall.show('renamed-2')).session.title, 'Quarterly roadmap');
 });
 
+test('a desktop title follows its file, and survives a moment when the file cannot be read', async t => {
+  const home = withHome(t);
+  home.jsonl(project('-work-x', 'named-1'), [claude.user('hello there', 1), claude.assistant('Hi.', 2)]);
+  const folder = path.join(path.relative(home.home, sourceRoots().claudeDesktopSessions), 'acct/org');
+  const entry = title => JSON.stringify({ cliSessionId: 'named-1', title, isArchived: true });
+  // Size and time stay equal between the broken and repaired file, so only a retry finds the repair.
+  const write = (name, content) => fs.utimesSync(home.file(path.join(folder, name), content), 1_700_000_000, 1_700_000_000);
+  const label = async () => {
+    await recall.sync();
+    const { session } = await recall.show('named-1', { sync: 'never' });
+    return [session.title, session.archived];
+  };
+  write('local_1.json', entry('Harbor'));
+  assert.deepEqual(await label(), ['Harbor', true]);
+  write('local_1.json', entry('Harbor bundles'));
+  assert.deepEqual(await label(), ['Harbor bundles', true]);
+  // Same size and time: the file counts as unchanged and is not read again.
+  write('local_1.json', entry('Unread bundles'));
+  assert.deepEqual(await label(), ['Harbor bundles', true]);
+
+  const repaired = entry('Lighthouse');
+  write('local_1.json', '{'.padEnd(repaired.length));
+  assert.deepEqual(await label(), ['Harbor bundles', true]);
+  write('local_1.json', repaired);
+  assert.deepEqual(await label(), ['Lighthouse', true]);
+
+  // A file never read before gives no hint whose title it holds, so none is dropped.
+  fs.rmSync(path.join(home.home, folder, 'local_1.json'));
+  write('local_2.json', '{');
+  assert.deepEqual(await label(), ['Lighthouse', true]);
+  fs.rmSync(path.join(home.home, folder, 'local_2.json'));
+  assert.deepEqual(await label(), ['hello there', false]);
+});
+
 test('the current project is a boost, not a filter', async t => {
   const home = withHome(t);
   const here = path.join(home.root, 'work', 'atlas-app');
