@@ -83,6 +83,8 @@ export const LIMITS = Object.freeze({
   READ_MESSAGE_OVERHEAD_CHARS: 40,
   READ_CONTEXT_BEFORE: 3,
   READ_GREP_CONTEXT: 1,
+  // Subagents named below a page, newest last; `show` lists them all.
+  READ_SUBAGENTS: 10,
   RECENT_DEFAULT: 10,
 });
 

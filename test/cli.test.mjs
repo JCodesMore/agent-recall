@@ -6,9 +6,10 @@ import { claude, fakeHome } from './helpers/home.mjs';
 
 const CLI = fileURLToPath(new URL('../scripts/recall.mjs', import.meta.url));
 
-function withHome(t) {
+function withHome(t, setUp = () => {}) {
   const home = fakeHome();
   t.after(() => home.cleanup());
+  setUp(home);
   home.jsonl('.claude/projects/-work-shop/cli-1.jsonl', [
     claude.user('The stripe webhook keeps timing out', 1, { cwd: '/work/shop' }),
     claude.assistant('Raised the handler timeout to 30 seconds.', 2),
@@ -32,6 +33,17 @@ test('search then read, as text, each naming the next command', t => {
   assert.equal(read.code, 0);
   assert.match(read.out, /Raised the handler timeout/);
   assert.match(read.out, /-- end of conversation --/);
+});
+
+test('read names the newest ten subagents and points to show for the rest', t => {
+  const run = withHome(t, home => {
+    for (let i = 1; i <= 12; i += 1) home.jsonl(`.claude/projects/-work-shop/cli-1/subagents/agent-${i}.jsonl`, [claude.user(`Helper task ${i}.`, i)]);
+  });
+  const read = run('read', 'cli-1').out;
+  assert.deepEqual(read.match(/Helper task \d+/g), [3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `Helper task ${i}`));
+  const [, handle] = read.match(/Subagents \(newest 10 of 12; all: show (\w+)\):/);
+  assert.equal(run('show', handle).out.match(/Helper task \d+/g).length, 12);
+  assert.equal(JSON.parse(run('read', 'cli-1', '--json').out).subagents.length, 12);
 });
 
 test('--json carries the schema version, and errors map to exit codes', t => {

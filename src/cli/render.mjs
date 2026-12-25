@@ -1,4 +1,4 @@
-import { PROVIDER_LABELS } from '../shared/config.mjs';
+import { LIMITS, PROVIDER_LABELS } from '../shared/config.mjs';
 import { displayPath } from '../shared/paths.mjs';
 import { oneLine, terminalSafe } from '../shared/text.mjs';
 import { formatMessage } from '../read/format.mjs';
@@ -89,8 +89,10 @@ export function renderRead(result) {
   else if (!result.grepHits) lines.push('-- end of conversation --');
   if (result.prevFrom !== null && result.prevFrom !== undefined) lines.push(`-- earlier: read ${handle} --from ${result.prevFrom} --`);
   if (result.subagents?.length) {
-    lines.push('', 'Subagents:');
-    for (const child of result.subagents) lines.push(`  ${sessionLine(child)}`);
+    const newest = result.subagents.slice(-LIMITS.READ_SUBAGENTS);
+    const all = result.subagents.length;
+    lines.push('', newest.length < all ? `Subagents (newest ${newest.length} of ${all}; all: show ${handle}):` : 'Subagents:');
+    for (const child of newest) lines.push(`  ${sessionLine(child)}`);
   }
   for (const note of result.notes ?? []) lines.push(`note: ${note}`);
   lines.push(...warningsBlock(result));
