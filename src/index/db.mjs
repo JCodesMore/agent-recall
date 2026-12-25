@@ -77,7 +77,8 @@ CREATE TABLE IF NOT EXISTS passages (
   flags INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS passages_session ON passages(session_id, first_seq);
-CREATE INDEX IF NOT EXISTS passages_hash ON passages(hash);
+-- Earlier versions built this; no query uses it.
+DROP INDEX IF EXISTS passages_hash;
 
 CREATE VIRTUAL TABLE IF NOT EXISTS passages_fts USING fts5(
   user, assistant, tools, content='', contentless_delete=1, ${TOKENIZER}

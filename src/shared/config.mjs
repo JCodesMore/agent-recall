@@ -151,4 +151,4 @@ export const RETENTION = Object.freeze({
   WARN_BELOW_DAYS: 90,
 });
 
-export const EXIT = Object.freeze({ OK: 0, ERROR: 1, USAGE: 2, NOT_FOUND: 3, STALE: 4 });
+export const EXIT = Object.freeze({ OK: 0, ERROR: 1, USAGE: 2, NOT_FOUND: 3 });

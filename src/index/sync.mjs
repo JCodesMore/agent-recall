@@ -7,7 +7,7 @@ import { displayPath, ensureDataHome, sourceRoots } from '../shared/paths.mjs';
 import { providersFor } from '../providers/registry.mjs';
 import { isCompressed, readHead } from '../providers/jsonl.mjs';
 import { statOrNull } from '../providers/fsutil.mjs';
-import { getMeta, openIndex, setMeta, transaction } from './db.mjs';
+import { openIndex, setMeta, transaction } from './db.mjs';
 import { labelFiles } from './labelfiles.mjs';
 import { createWriter } from './writer.mjs';
 
@@ -221,8 +221,4 @@ export async function syncIndex({ providers, full = false, budgetMs = Infinity, 
     if (!givenDb) db?.close();
     release();
   }
-}
-
-export function lastSyncAt(db) {
-  return getMeta(db, 'last_sync_at');
 }

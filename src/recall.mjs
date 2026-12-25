@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { APP, LIMITS, nodeSupported, RETENTION, SYNC, VERSION } from './shared/config.mjs';
+import { LIMITS, RETENTION, SYNC, VERSION } from './shared/config.mjs';
 import { databasePath, sourceRoots } from './shared/paths.mjs';
 import { parseQuery } from './search/query.mjs';
 import { rankConversations } from './search/rank.mjs';
@@ -280,7 +280,6 @@ export async function doctor() {
   }
   const retention = await claudeRetentionDays(roots);
   const warnings = [];
-  if (!nodeSupported()) warnings.push(`Node ${APP.MIN_NODE.major}.${APP.MIN_NODE.minor}+ is required.`);
   const fts = fullTextSearchError();
   if (fts) warnings.push(fts.message);
   if ((retention ?? RETENTION.CLAUDE_DEFAULT_DAYS) < RETENTION.WARN_BELOW_DAYS) {
