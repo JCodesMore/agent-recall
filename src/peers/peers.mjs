@@ -97,13 +97,14 @@ function sshProgram() {
 /**
  * Runs one Agent Recall command on a peer and returns its JSON result. Only fixed words from
  * peers.json reach the remote shell; the command and its arguments travel as JSON on stdin.
+ * Aborting `abortSignal` stops the call.
  */
-export function callPeer(peer, argv) {
+export function callPeer(peer, argv, abortSignal) {
   const [program, ...prefix] = sshProgram();
   const args = [...prefix, '-o', 'BatchMode=yes', '-o', `ConnectTimeout=${PEERS.CONNECT_TIMEOUT_S}`,
     '-o', `ServerAliveInterval=${PEERS.ALIVE_INTERVAL_S}`, '-o', `ServerAliveCountMax=${PEERS.ALIVE_COUNT}`, peer.ssh, remoteCommand(peer)];
   return new Promise((resolve, reject) => {
-    const child = spawn(program, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, timeout: PEERS.TIMEOUT_MS });
+    const child = spawn(program, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, timeout: PEERS.TIMEOUT_MS, signal: abortSignal });
     const out = [];
     const err = [];
     let bytes = 0;
