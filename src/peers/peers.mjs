@@ -104,7 +104,9 @@ export function callPeer(peer, argv, abortSignal) {
   const args = [...prefix, '-o', 'BatchMode=yes', '-o', `ConnectTimeout=${PEERS.CONNECT_TIMEOUT_S}`,
     '-o', `ServerAliveInterval=${PEERS.ALIVE_INTERVAL_S}`, '-o', `ServerAliveCountMax=${PEERS.ALIVE_COUNT}`, peer.ssh, remoteCommand(peer)];
   return new Promise((resolve, reject) => {
-    const child = spawn(program, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, timeout: PEERS.TIMEOUT_MS, signal: abortSignal });
+    const child = spawn(program, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, signal: abortSignal });
+    // Not spawn's own `timeout`: that timer outlives a program that never started.
+    const timer = setTimeout(() => child.kill(), PEERS.TIMEOUT_MS);
     const out = [];
     const err = [];
     let bytes = 0;
@@ -116,8 +118,15 @@ export function callPeer(peer, argv, abortSignal) {
       child.kill();
     });
     child.stderr.on('data', chunk => err.push(chunk));
-    child.on('error', error => reject(new PeerError(`${peer.name}: could not run ssh (${error.message}).`)));
+    child.on('error', error => {
+      clearTimeout(timer);
+      // A jump-host helper can outlive ssh and hold these open.
+      child.stdout.destroy();
+      child.stderr.destroy();
+      reject(new PeerError(`${peer.name}: could not run ssh (${error.message}).`));
+    });
     child.on('close', (code, signal) => {
+      clearTimeout(timer);
       const stdout = Buffer.concat(out).toString('utf8').trim();
       const stderr = Buffer.concat(err).toString('utf8').trim();
       const reply = parseReply(stdout);
