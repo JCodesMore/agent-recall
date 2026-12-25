@@ -231,6 +231,19 @@ async function desktopSessionFiles(root) {
   return files;
 }
 
+function desktopLabel(data, origin) {
+  if (!data.cliSessionId) return null;
+  const folder = Array.isArray(data.userSelectedFolders) ? data.userSelectedFolders[0] : null;
+  return {
+    nativeId: String(data.cliSessionId),
+    title: data.title ? oneLine(data.title, LIMITS.TITLE_MAX_CHARS) : null,
+    titleSource: data.titleSource === 'user' ? 'user' : 'generated',
+    archived: data.isArchived === true,
+    origin,
+    cwd: origin === 'cowork' ? folder ?? null : null,
+  };
+}
+
 export const claudeProvider = {
   id: PROVIDER,
   currentSessionEnv: ['CLAUDE_CODE_SESSION_ID'],
@@ -245,24 +258,13 @@ export const claudeProvider = {
   },
 
   // Titles, archive flags and origins that live outside the transcripts.
-  async labels(roots) {
+  async labels(roots, readLabel) {
     const labels = [];
     for (const [root, origin] of [[roots.claudeDesktopSessions, 'desktop'], [roots.claudeCowork, 'cowork']]) {
       const files = (await desktopSessionFiles(root)).filter(file => typeof file === 'string');
-      for (const data of await Promise.all(files.map(readJson))) {
-        if (!data?.cliSessionId) continue;
-        const folder = Array.isArray(data.userSelectedFolders) ? data.userSelectedFolders[0] : null;
-        labels.push({
-          nativeId: String(data.cliSessionId),
-          title: data.title ? oneLine(data.title, LIMITS.TITLE_MAX_CHARS) : null,
-          titleSource: data.titleSource === 'user' ? 'user' : 'generated',
-          archived: data.isArchived === true,
-          origin,
-          cwd: origin === 'cowork' ? folder ?? null : null,
-        });
-      }
+      labels.push(...await Promise.all(files.map(file => readLabel(file, data => desktopLabel(data, origin)))));
     }
-    return labels;
+    return labels.filter(Boolean);
   },
 
   async parse(source, cursor) {

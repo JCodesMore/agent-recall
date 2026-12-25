@@ -119,6 +119,14 @@ CREATE TABLE IF NOT EXISTS labels (
   meta TEXT,
   PRIMARY KEY (provider, native_id)
 );
+
+-- The label each provider JSON file gave when it was last read (see labelfiles.mjs).
+CREATE TABLE IF NOT EXISTS label_files (
+  path TEXT PRIMARY KEY,
+  provider TEXT NOT NULL,
+  stamp TEXT NOT NULL,
+  label TEXT NOT NULL
+);
 `;
 
 function removeFiles(file) {
