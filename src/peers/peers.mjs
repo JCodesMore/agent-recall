@@ -104,9 +104,16 @@ export function callPeer(peer, argv, abortSignal) {
   const args = [...prefix, '-o', 'BatchMode=yes', '-o', `ConnectTimeout=${PEERS.CONNECT_TIMEOUT_S}`,
     '-o', `ServerAliveInterval=${PEERS.ALIVE_INTERVAL_S}`, '-o', `ServerAliveCountMax=${PEERS.ALIVE_COUNT}`, peer.ssh, remoteCommand(peer)];
   return new Promise((resolve, reject) => {
-    const child = spawn(program, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, signal: abortSignal });
-    // Not spawn's own `timeout`: that timer outlives a program that never started.
+    const child = spawn(program, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+    // Not spawn's own `signal` and `timeout`: when the program never started, some Node 22
+    // versions then signal this whole process group, and the timer keeps running.
     const timer = setTimeout(() => child.kill(), PEERS.TIMEOUT_MS);
+    abortSignal?.addEventListener('abort', () => {
+      if (child.pid) child.kill();
+      // A jump-host helper can outlive ssh and hold these open.
+      child.stdout.destroy();
+      child.stderr.destroy();
+    });
     const out = [];
     const err = [];
     let bytes = 0;
@@ -120,9 +127,6 @@ export function callPeer(peer, argv, abortSignal) {
     child.stderr.on('data', chunk => err.push(chunk));
     child.on('error', error => {
       clearTimeout(timer);
-      // A jump-host helper can outlive ssh and hold these open.
-      child.stdout.destroy();
-      child.stderr.destroy();
       reject(new PeerError(`${peer.name}: could not run ssh (${error.message}).`));
     });
     child.on('close', (code, signal) => {
