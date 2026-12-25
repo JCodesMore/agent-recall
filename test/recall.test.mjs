@@ -106,6 +106,9 @@ test('a desktop title follows its file, and survives a moment when the file cann
   assert.deepEqual(await label(), ['Harbor', true]);
   write('local_1.json', entry('Harbor bundles'));
   assert.deepEqual(await label(), ['Harbor bundles', true]);
+  // Same size and time: the file counts as unchanged and is not read again.
+  write('local_1.json', entry('Unread bundles'));
+  assert.deepEqual(await label(), ['Harbor bundles', true]);
 
   const repaired = entry('Lighthouse');
   write('local_1.json', '{'.padEnd(repaired.length));
