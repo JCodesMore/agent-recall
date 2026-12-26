@@ -1,6 +1,6 @@
 {
   "name": "@jcodesmore/agent-recall",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Let your AI agents find and read any past conversation from Claude Code, Codex, OpenCode and Cursor.",
   "type": "module",
   "private": true,
