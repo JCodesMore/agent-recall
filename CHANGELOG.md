@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.0.1
 
+- **Finds older Codex chats.** Codex compresses older chats to `.jsonl.zst` files, which 1.0.0
+  skipped. They are now searched and read like any other chat.
 - **Less waiting.** An index update reads a Claude desktop session file only when it changed.
   `search` and `recent` with `--peers` work here and on the other computers at the same time,
   and a computer that cannot be reached is given up on after 5 seconds instead of 8.

@@ -7,14 +7,14 @@
   },
   "metadata": {
     "description": "Let your AI agents find and read any past conversation from Claude Code, Codex, OpenCode and Cursor.",
-    "version": "1.0.0"
+    "version": "1.0.1"
   },
   "plugins": [
     {
       "name": "agent-recall",
       "source": "./",
       "description": "Let your AI agents find and read any past conversation from Claude Code, Codex, OpenCode and Cursor.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "strict": true
     }
   ]

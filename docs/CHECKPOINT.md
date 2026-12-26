@@ -1,6 +1,6 @@
 # Checkpoint
 
-Objective: Agent Recall v1, merged to `main` and released as v1.0.0 (see docs/GOAL.md for done criteria).
+Objective: Agent Recall v1, merged to `main` and released as v1.0.1 (see docs/GOAL.md for done criteria).
 
 ## Decisions
 
@@ -53,7 +53,7 @@ Objective: Agent Recall v1, merged to `main` and released as v1.0.0 (see docs/GO
 
 ## Deployment
 
-- Released as v1.0.0 on 2026-11-12 (annotated tag on `main`).
+- Released as v1.0.0 on 2026-11-12 and v1.0.1 on 2026-12-26 (annotated tags on `main`).
 - The maintainer runs it on three computers (Windows and macOS) from
   `~/.agents/skills/agent-recall`, with `--peers all` across them: a search over all three
   takes about a second, and non-ASCII queries survive the trip between macOS and Windows.
