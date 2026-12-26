@@ -1,9 +1,16 @@
 name: check
 
+# A pull request runs once per push, not once for the branch and again for the PR.
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
+
+# A newer push to a pull request stops the run it replaces. Every commit on main finishes.
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   check:
