@@ -18,7 +18,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # Intel Macs: GitHub is short of Apple-chip ones, and those jobs waited 5 to 20 minutes or
+        # never started (actions/runner-images#15291).
+        os: [ubuntu-latest, macos-26-intel, windows-latest]
         node: ['22.16.0', '22', '24']
     runs-on: ${{ matrix.os }}
     steps:
