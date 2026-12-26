@@ -19,7 +19,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
+      # The tests build their fake homes in the temp folder. On Windows the default one is on the
+      # slow C: drive, and the runner's own is on D:.
       - run: npm run check
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
       # A first run on a machine with no history must answer, not crash.
       - name: CLI in an empty home
         shell: bash
